@@ -17,6 +17,9 @@ android {
         versionName = "0.1.0"
     }
 
+        buildTypes {
+        debug { isDebuggable = false }
+        }
     buildFeatures { compose = true }
 
     compileOptions {
