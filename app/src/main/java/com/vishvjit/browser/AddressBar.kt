@@ -73,11 +73,6 @@ fun TopBar(browser: BrowserViewModel) {
         modifier = Modifier.fillMaxWidth().padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            "⌂",
-            fontSize = 26.sp,
-            modifier = Modifier.clickable { browser.goHome() }.padding(horizontal = 10.dp)
-        )
         AddressBar(browser.pageUrl, browser::load, Modifier.weight(1f))
     }
 }

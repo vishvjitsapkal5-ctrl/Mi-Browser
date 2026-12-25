@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun BrowserScreen(browser: BrowserViewModel) {
     BackHandler(enabled = !browser.showHome) {
-        if (browser.canGoBack) browser.goBack() else browser.goHome()
+        browser.goBack()
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -83,5 +83,7 @@ private fun BrowserScreen(browser: BrowserViewModel) {
             )
         }
     }
+
+        BottomBar(browser)
     }
 }

@@ -29,6 +29,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var canGoBack by mutableStateOf(false)
         private set
+    var canGoForward by mutableStateOf(false)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
 
@@ -56,6 +58,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
                 this@BrowserViewModel.canGoBack = canGoBack
+            }
+
+            override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+                this@BrowserViewModel.canGoForward = canGoForward
             }
 
             override fun onLocationChange(
@@ -88,6 +94,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     private fun onEngineStopped() {
         loading = false
         canGoBack = false
+        canGoForward = false
         error = "The page stopped unexpectedly."
     }
 
@@ -111,7 +118,26 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         showHome = true
     }
 
-    fun goBack() = session.goBack()
+    val backEnabled get() = !showHome
+    val forwardEnabled get() = if (showHome) pageUrl.isNotEmpty() else canGoForward
+
+    fun goBack() = if (canGoBack) session.goBack() else goHome()
+
+    /** From the homepage, Forward returns to the page you left. */
+    fun goForward() {
+        if (showHome) showHome = false else session.goForward()
+    }
+
+    fun reloadOrStop() {
+        when {
+            loading -> {
+                session.stop()
+                loading = false
+            }
+            error != null -> retry()
+            else -> session.reload()
+        }
+    }
 
     override fun onCleared() = session.close()
 }
