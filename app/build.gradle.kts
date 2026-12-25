@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "com.vishvjit.browser"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.vishvjit.browser"
