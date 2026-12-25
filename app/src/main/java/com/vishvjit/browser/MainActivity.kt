@@ -45,9 +45,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun BrowserScreen(browser: BrowserViewModel) {
-    BackHandler(enabled = browser.canGoBack) { browser.goBack() }
+    BackHandler(enabled = !browser.showHome) {
+        if (browser.canGoBack) browser.goBack() else browser.goHome()
+    }
 
-    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        if (!browser.showHome) TopBar(browser)
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         AndroidView(
             factory = { context -> GeckoView(context).apply { setSession(browser.session) } },
             onRelease = { it.releaseSession() },
@@ -69,11 +74,14 @@ private fun BrowserScreen(browser: BrowserViewModel) {
             }
         }
 
-        if (browser.loading) {
+        if (browser.showHome) HomeScreen(onOpen = browser::load)
+
+        if (browser.loading && !browser.showHome) {
             LinearProgressIndicator(
                 progress = { browser.progress / 100f },
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
     }
 }

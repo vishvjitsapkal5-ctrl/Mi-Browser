@@ -12,8 +12,6 @@ import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebRequestError
 
-private const val HOME_URL = "https://www.google.com"
-
 /** Only one GeckoRuntime may exist per app process. */
 object Engine {
     private var runtime: GeckoRuntime? = null
@@ -34,12 +32,15 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     var error by mutableStateOf<String?>(null)
         private set
 
-    private var lastUrl = HOME_URL
+    var showHome by mutableStateOf(true)
+        private set
+    var pageUrl by mutableStateOf("")
+        private set
 
     init {
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
-                lastUrl = url
+                pageUrl = url
                 loading = true
                 error = null
             }
@@ -57,12 +58,21 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
                 this@BrowserViewModel.canGoBack = canGoBack
             }
 
+            override fun onLocationChange(
+                session: GeckoSession,
+                url: String?,
+                perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
+                hasUserGesture: Boolean
+            ) {
+                if (url != null && url != "about:blank") pageUrl = url
+            }
+
             override fun onLoadError(
                 session: GeckoSession,
                 uri: String?,
                 error: WebRequestError
             ): GeckoResult<String>? {
-                uri?.let { lastUrl = it }
+                uri?.let { pageUrl = it }
                 this@BrowserViewModel.error =
                     "Can’t load this page. Check your connection. (code ${error.code})"
                 return null
@@ -73,7 +83,6 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             override fun onKill(session: GeckoSession) = onEngineStopped()
         }
         session.open(Engine.runtime(app))
-        session.loadUri(HOME_URL)
     }
 
     private fun onEngineStopped() {
@@ -82,10 +91,24 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         error = "The page stopped unexpectedly."
     }
 
-    fun retry() {
+    /** Opens a typed address or runs a Google search. */
+    fun load(input: String) {
+        if (input.isBlank()) return
+        val url = toUrl(input)
         error = null
+        showHome = false
+        pageUrl = url
         if (!session.isOpen) session.open(Engine.runtime(getApplication()))
-        session.loadUri(lastUrl)
+        session.loadUri(url)
+    }
+
+    fun retry() = load(pageUrl)
+
+    fun goHome() {
+        session.stop()
+        loading = false
+        error = null
+        showHome = true
     }
 
     fun goBack() = session.goBack()
